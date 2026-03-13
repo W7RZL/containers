@@ -1,0 +1,208 @@
+services:
+  # =========================================================================
+  # VPN Container — all Transmission traffic routes through this
+  # =========================================================================
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      # Transmission web UI (accessed through gluetun's network)
+      - "9091:9091"
+    volumes:
+      - ${DATA_PATH}/gluetun:/gluetun
+      # - ./update-port.sh:/gluetun/update-port.sh:ro
+    environment:
+      - VPN_SERVICE_PROVIDER=private internet access
+      - VPN_TYPE=openvpn
+      - OPENVPN_USER=${PIA_USERNAME}
+      - OPENVPN_PASSWORD=${PIA_PASSWORD}
+      - SERVER_REGIONS=${PIA_REGION}
+      # Port forwarding: PIA assigns a dynamic port, gluetun opens it
+      - VPN_PORT_FORWARDING=on
+      - PORT_FORWARD_ONLY=true
+      # When gluetun gets a forwarded port, run the update script.
+      # {{PORT}} is replaced by gluetun with the actual assigned port.
+      - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh /gluetun/update-port.sh {{PORT}}
+      - TRANSMISSION_USER=${TRANSMISSION_USER}
+      - TRANSMISSION_PASS=${TRANSMISSION_PASS}
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Transmission — download client, runs inside gluetun's network
+  # =========================================================================
+  transmission:
+    image: lscr.io/linuxserver/transmission:latest
+    container_name: transmission
+    restart: unless-stopped
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+      - TRANSMISSION_PORT_FORWARDING_ENABLED=false
+      - TRANSMISSION_RPC_USERNAME=${TRANSMISSION_USER}
+      - TRANSMISSION_RPC_PASSWORD=${TRANSMISSION_PASS}
+      - TRANSMISSION_DOWNLOAD_DIR=/downloads/complete
+      - TRANSMISSION_INCOMPLETE_DIR=/downloads/incomplete
+      - TRANSMISSION_INCOMPLETE_DIR_ENABLED=true
+      - TRANSMISSION_WATCH_DIR=/downloads/watch
+      - TRANSMISSION_WATCH_DIR_ENABLED=true
+    volumes:
+      - ${DATA_PATH}/transmission/config:/config
+      - ${DOWNLOADS_PATH}:/downloads
+      - ${DOWNLOADS_PATH}/watch:/watch
+
+  # =========================================================================
+  # Prowlarr — centralized indexer manager
+  # =========================================================================
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    restart: unless-stopped
+    ports:
+      - "9696:9696"
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${DATA_PATH}/prowlarr:/config
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Sonarr — TV show management
+  # =========================================================================
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    restart: unless-stopped
+    ports:
+      - "8989:8989"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${DATA_PATH}/sonarr:/config
+      - ${MEDIA_PATH}/tv:/tv
+      - ${DOWNLOADS_PATH}:/downloads
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Radarr — movie management
+  # =========================================================================
+  radarr:
+    image: lscr.io/linuxserver/radarr:develop
+    container_name: radarr
+    restart: unless-stopped
+    ports:
+      - "7878:7878"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${DATA_PATH}/radarr:/config
+      - ${MEDIA_PATH}/movies:/movies
+      - ${DOWNLOADS_PATH}:/downloads
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Bookshelf — book/audiobook management (Readarr fork)
+  # =========================================================================
+  bookshelf:
+    image: ghcr.io/pennydreadful/bookshelf:softcover
+    container_name: bookshelf
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${DATA_PATH}/readarr:/config
+      - ${MEDIA_PATH}/books:/books
+      - ${DOWNLOADS_PATH}:/downloads
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Bazarr — subtitle management
+  # =========================================================================
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    restart: unless-stopped
+    ports:
+      - "6767:6767"
+    environment:
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+    volumes:
+      - ${DATA_PATH}/bazarr:/config
+      - ${MEDIA_PATH}/tv:/tv
+      - ${MEDIA_PATH}/movies:/movies
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+
+  # =========================================================================
+  # Seerr — Media Discovery 
+  # =========================================================================
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    environment:
+      - TZ=America/Los_Angeles
+    ports:
+      - 5055:5055
+    volumes:
+      - ${DATA_PATH}/seerr:/app/config
+
+  # =========================================================================
+  # Prowlaar — Cloudflare management
+  # =========================================================================
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=info
+    ports:
+      - 8191:8191
+    restart: unless-stopped
+    
+  # =========================================================================
+  # Trackt syncing
+  # =========================================================================
+  plextraktsync:
+    image: ghcr.io/taxel/plextraktsync
+    container_name: plextraktsync
+    restart: unless-stopped
+    command: watch
+    stdin_open: true
+    tty: true
+    volumes:
+      - ${DATA_PATH}/plextraktsync/${PTS_USER_DIR:-user}:/app/config

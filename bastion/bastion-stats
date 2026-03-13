@@ -1,0 +1,8 @@
+#!/bin/sh
+# Output fail2ban stats as JSON for monitoring agents or ad-hoc checks
+banned=$(fail2ban-client status sshd 2>/dev/null | grep "Currently banned" | awk '{print $NF}')
+total=$(fail2ban-client status sshd 2>/dev/null | grep "Total banned" | awk '{print $NF}')
+failed=$(fail2ban-client status sshd 2>/dev/null | grep "Total failed" | awk '{print $NF}')
+
+printf '{"currently_banned":%s,"total_banned":%s,"total_failed":%s,"timestamp":"%s"}\n' \
+  "${banned:-0}" "${total:-0}" "${failed:-0}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"

@@ -1,0 +1,29 @@
+services:
+  # PlexTraktSync - primary user (admin account)
+  plextraktsync-primary:
+    image: ghcr.io/taxel/plextraktsync
+    container_name: ${PTS_PRIMARY_NAME:-plextraktsync-primary}
+    restart: unless-stopped
+    command: watch
+    volumes:
+      - ${DATA_PATH}/${PTS_PRIMARY_DIR:-primary}:/app/config
+
+  # PlexTraktSync - additional user (managed user)
+  plextraktsync-secondary:
+    image: ghcr.io/taxel/plextraktsync
+    container_name: ${PTS_SECONDARY_NAME:-plextraktsync-secondary}
+    restart: unless-stopped
+    command: watch
+    volumes:
+      - ${DATA_PATH}/${PTS_SECONDARY_DIR:-secondary}:/app/config
+
+  # PlexTraktSync - additional user (managed user)
+#  plextraktsync-tertiary:
+#    image: ghcr.io/taxel/plextraktsync
+#    container_name: ${PTS_TERTIARY_NAME:-plextraktsync-tertiary}
+#    restart: unless-stopped
+#    command: watch
+#    stdin_open: true
+#    tty: true
+#    volumes:
+#      - ${DATA_PATH}/${PTS_TERTIARY_DIR:-tertiary}:/app/config

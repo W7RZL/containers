@@ -1,0 +1,16 @@
+services:
+  dashboard:
+    image: nginx:alpine
+    container_name: dashboard
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.template:ro
+    env_file:
+      - .env
+    command: >
+      /bin/sh -c "envsubst '$$DASHBOARD_TITLE $$DASHBOARD_SUBTITLE'
+      < /usr/share/nginx/html/index.template
+      > /usr/share/nginx/html/index.html
+      && nginx -g 'daemon off;'"

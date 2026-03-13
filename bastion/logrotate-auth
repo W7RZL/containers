@@ -1,0 +1,12 @@
+/var/log/auth.log {
+    daily
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    postrotate
+        kill -HUP $(cat /var/run/syslogd.pid 2>/dev/null) 2>/dev/null || true
+        fail2ban-client flushlogs 2>/dev/null || true
+    endscript
+}

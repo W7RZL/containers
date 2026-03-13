@@ -1,0 +1,47 @@
+services:
+  bastion:
+    build:
+      context: .
+      args:
+        SSH_USER: ${SSH_USER}
+    hostname: ingress
+    container_name: bastion
+    restart: unless-stopped
+    dns_search:
+      - ${DNS_SEARCH_DOMAIN}
+    dns_opt:
+      - ndots:1
+    cap_add:
+      - NET_ADMIN        # For future WireGuard / iptables
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    volumes:
+      - ${DATA_PATH}/host_keys:/etc/ssh/host_keys
+      - ${DATA_PATH}/fail2ban:/var/lib/fail2ban
+      - ${DATA_PATH}/wireguard:/etc/wireguard
+      - bastion-logs:/var/log
+      - ./secrets/authorized_keys:/home/${SSH_USER}/.ssh/authorized_keys:ro
+    environment:
+      - SSH_USER=${SSH_USER}
+      - LISTEN_ADDRESS=${LISTEN_ADDRESS}
+    env_file:
+      - .env
+
+  # ── Centralized logging ────────────────────────────────────────
+  # Uncomment when Loki is running on this host.
+  # Reads auth.log from the shared bastion-logs volume.
+  #
+  # promtail:
+  #   image: grafana/promtail:latest
+  #   container_name: bastion-promtail
+  #   restart: unless-stopped
+  #   volumes:
+  #     - bastion-logs:/var/log:ro
+  #     - ./promtail.yml:/etc/promtail/config.yml:ro
+  #   command: -config.file=/etc/promtail/config.yml
+  #   depends_on:
+  #     - bastion
+
+volumes:
+  # Named volume so Promtail sidecar can share it
+  bastion-logs:

@@ -1,0 +1,23 @@
+# ssh connections come in via a wireguard tunnel from the firewall
+ListenAddress LISTEN_ADDRESS_PLACEHOLDER
+Port 22222
+
+# Authentication
+PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+MaxAuthTries 3
+LoginGraceTime 30
+
+# Forwarding (AllowTcpForwarding required for ProxyJump)
+AllowTcpForwarding yes
+GatewayPorts no
+X11Forwarding no
+
+# Logging (via rsyslog, not stderr — no -e flag on sshd)
+SyslogFacility AUTH
+LogLevel INFO
+
+# Persisted host keys (survive container rebuilds)
+HostKey /etc/ssh/host_keys/ssh_host_ed25519_key
+HostKey /etc/ssh/host_keys/ssh_host_rsa_key

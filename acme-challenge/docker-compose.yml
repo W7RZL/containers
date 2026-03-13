@@ -1,0 +1,13 @@
+services:
+  acme-challenge:
+    build: .
+    container_name: acme-challenge
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "2222:2222"
+    volumes:
+      - ${DATA_PATH}/ssh-keys:/etc/ssh/keys
+      - ${DATA_PATH}/cert:/home/acme/cert
+    env_file:
+      - .env

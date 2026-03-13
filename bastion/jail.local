@@ -1,0 +1,25 @@
+[DEFAULT]
+# CRITICAL: OrbStack shows all connections as 127.0.0.1
+# Without this, fail2ban bans 127.0.0.1 and locks out everyone
+ignoreip = 127.0.0.1/8 ::1
+
+[sshd-ddos]
+# Disabled — Alpine default causes errors
+enabled = false
+
+[sshd]
+enabled  = true
+filter   = sshd
+logpath  = /var/log/auth.log
+backend  = polling
+port     = 22222
+
+# Ban after 3 failures within 10 minutes
+maxretry = 3
+findtime = 600
+
+# Ban for 1 hour
+bantime  = 3600
+
+# Use iptables for banning
+banaction = iptables-multiport
