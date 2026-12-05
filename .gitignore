@@ -3,3 +3,5 @@
 **/LOCAL.md
 **/secrets/
 **/*.log
+solar-announce/
+.claude/settings.local.json

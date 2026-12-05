@@ -22,6 +22,7 @@ services:
       - OPENVPN_USER=${PIA_USERNAME}
       - OPENVPN_PASSWORD=${PIA_PASSWORD}
       - SERVER_REGIONS=${PIA_REGION}
+      - UPDATER_PERIOD=24h
       # Port forwarding: PIA assigns a dynamic port, gluetun opens it
       - VPN_PORT_FORWARDING=on
       - PORT_FORWARD_ONLY=true
@@ -44,6 +45,7 @@ services:
     depends_on:
       gluetun:
         condition: service_healthy
+        restart: true
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
